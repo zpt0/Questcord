@@ -31,17 +31,17 @@ function getSelectedPlatform(questId: string): unknown {
 }
 
 function isDesktopValue(value: unknown): boolean {
-    return (
-        value === "DESKTOP" ||
-        value === 0 ||
-        value === "SELECTED_PLATFORM_TYPE_DESKTOP"
-    );
+    return value === "DESKTOP" || value === 0 || value === "SELECTED_PLATFORM_TYPE_DESKTOP";
 }
 
 function alreadyDesktop(value: unknown): boolean {
     if (isDesktopValue(value)) return true;
     if (value && typeof value === "object") {
-        const v = (value as any).platform ?? (value as any).type ?? (value as any).value ?? (value as any).selectedPlatform;
+        const v =
+            (value as any).platform ??
+            (value as any).type ??
+            (value as any).value ??
+            (value as any).selectedPlatform;
         return isDesktopValue(v);
     }
     return false;
@@ -52,7 +52,11 @@ function isExplicitNonDesktop(value: unknown): boolean {
     if (typeof value === "string") return value !== "" && !isDesktopValue(value);
     if (typeof value === "number") return value !== 0;
     if (value && typeof value === "object") {
-        const v = (value as any).platform ?? (value as any).type ?? (value as any).value ?? (value as any).selectedPlatform;
+        const v =
+            (value as any).platform ??
+            (value as any).type ??
+            (value as any).value ??
+            (value as any).selectedPlatform;
         if (v == null || v === "") return false;
         return !isDesktopValue(v);
     }
@@ -61,7 +65,7 @@ function isExplicitNonDesktop(value: unknown): boolean {
 
 let cachedAction: ((...args: any[]) => any) | null | undefined;
 
-function findSelectPlatformAction(): ((...args: any[]) => any) | null {
+function findSelectPlatformAction(): ((...args: any[]) => any) | null | undefined {
     if (cachedAction !== undefined) return cachedAction;
     cachedAction = null;
     try {
@@ -96,8 +100,7 @@ function trySelect(quest: Quest): void {
     try {
         const fn: any = selectTaskPlatform as any;
         if (typeof fn === "function") candidates.push({ fn, name: "lazy" });
-    } catch {
-    }
+    } catch {}
 
     const scanned = findSelectPlatformAction();
     if (scanned) candidates.push({ fn: scanned, name: "scanned" });
@@ -105,9 +108,15 @@ function trySelect(quest: Quest): void {
     const platformArgs = ["DESKTOP", "SELECTED_PLATFORM_TYPE_DESKTOP"] as const;
     for (const { fn } of candidates) {
         for (const platform of platformArgs) {
-            try { fn(questId, platform); } catch {}
-            try { fn({ questId, platform }); } catch {}
-            try { fn({ questId, platformType: platform }); } catch {}
+            try {
+                fn(questId, platform);
+            } catch {}
+            try {
+                fn({ questId, platform });
+            } catch {}
+            try {
+                fn({ questId, platformType: platform });
+            } catch {}
         }
     }
 
@@ -116,7 +125,9 @@ function trySelect(quest: Quest): void {
         const m = store?.selectTaskPlatform;
         if (typeof m === "function") {
             for (const platform of platformArgs) {
-                try { m.call(store, questId, platform); } catch {}
+                try {
+                    m.call(store, questId, platform);
+                } catch {}
             }
         }
     } catch (e) {
@@ -141,7 +152,9 @@ export async function ensureDesktopTaskPlatform(quest: Quest): Promise<boolean> 
             return true;
         }
         if (!isExplicitNonDesktop(after)) {
-            debugLog(`Desktop platform selection not observable for ${quest.id} (now ${String(after)}); proceeding`);
+            debugLog(
+                `Desktop platform selection not observable for ${quest.id} (now ${String(after)}); proceeding`
+            );
             return true;
         }
     }

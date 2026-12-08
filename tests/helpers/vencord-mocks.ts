@@ -1,4 +1,3 @@
-
 export enum OptionType {
     STRING = 0,
     NUMBER = 1,

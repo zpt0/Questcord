@@ -83,7 +83,10 @@ export function isExpired(quest: Quest, now = Date.now()): boolean {
 
 function isAchievementBypassEnabled(): boolean {
     try {
-        return (settings.store as { enableAchievementBypass?: boolean }).enableAchievementBypass === true;
+        return (
+            (settings.store as { enableAchievementBypass?: boolean }).enableAchievementBypass ===
+            true
+        );
     } catch {
         return false;
     }
@@ -136,7 +139,13 @@ export function describeEntry(
     const kind = task ? kindOf(task) : null;
     let state: RowState;
     if (running) state = "running";
-    else if (!quest || !task || isCompleted(quest) || isExpired(quest, now) || !isQuestSupportedForAutomation(quest, now)) {
+    else if (
+        !quest ||
+        !task ||
+        isCompleted(quest) ||
+        isExpired(quest, now) ||
+        !isQuestSupportedForAutomation(quest, now)
+    ) {
         state = "unavailable";
     } else if (!isEnrolled(quest) && !isEnrollmentRequested(entry.questId)) state = "needs-accept";
     else state = "ready";

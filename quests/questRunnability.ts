@@ -270,7 +270,8 @@ export function assessQuestRunnability(quest: Quest, isDesktop: boolean): QuestR
     const entries = taskEntries(config?.tasks);
     const keys = entries.map(([k]) => k);
     const appId = resolveApplicationId(quest);
-    const platform = preferredPlatformForAutomation(quest, isDesktop) ?? selectedTaskPlatform(quest);
+    const platform =
+        preferredPlatformForAutomation(quest, isDesktop) ?? selectedTaskPlatform(quest);
     let detected = detectTaskType(config, appId, platform);
 
     if ((settings.store as { autoResolveTasks?: boolean }).autoResolveTasks !== false) {

@@ -21,7 +21,13 @@ import { RestAPI, UserStore } from "@webpack/common";
 import { SAVED_QUESTS_KEY } from "../constants";
 import { accountReady, getOwner, keyFor, loadOwned } from "../core/account";
 import { settings } from "../settings";
-import { activeQuests, cleanupFunctions, debugLog, getProgressBarKey, taskFailureCounts } from "../core/state";
+import {
+    activeQuests,
+    cleanupFunctions,
+    debugLog,
+    getProgressBarKey,
+    taskFailureCounts,
+} from "../core/state";
 import { suppressConsole, restoreConsole } from "../core/utils";
 import { QuestsStore } from "../core/stores";
 import { discordApiGet } from "../core/api";
@@ -522,7 +528,11 @@ export async function startQuest(
         let blockReason = questBlocker(runnability);
 
         const unsupportedReason = getUnsupportedQuestReason(quest);
-        if (!blockReason && unsupportedReason === "achievement-in-activity" && !settings.store.enableAchievementBypass) {
+        if (
+            !blockReason &&
+            unsupportedReason === "achievement-in-activity" &&
+            !settings.store.enableAchievementBypass
+        ) {
             blockReason = "This quest requires Achievement Bypass to be enabled.";
         } else if (!blockReason && unsupportedReason === "achievement-in-game") {
             blockReason = "This quest requires in-game achievements and cannot be automated.";

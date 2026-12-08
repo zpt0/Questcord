@@ -163,8 +163,7 @@ export function createManagedMutationObserver(
             tags: [tag, "dom"],
         });
         observerHandles.set(observer, handle);
-    } catch {
-    }
+    } catch {}
     return observer;
 }
 
@@ -203,8 +202,7 @@ export function createManagedAbortController(tag: string = "request"): AbortCont
             { tags: [tag, "abort"] }
         );
         abortHandles.set(controller, record);
-    } catch {
-    }
+    } catch {}
     return controller;
 }
 

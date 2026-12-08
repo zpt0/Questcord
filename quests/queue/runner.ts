@@ -35,7 +35,6 @@ import {
 } from "../manager";
 import {
     describeEntry,
-    getUnsupportedQuestReason,
     isQuestSupportedForAutomation,
     pickNextOfKind,
     pickToAccept,
