@@ -26,8 +26,6 @@ interface ErrorBoundaryProps {
     children: React.ReactNode;
 }
 
-// must stay lazy: react from @webpack/common is not ready when this module is evaluated,
-// a module scope component subclass would break the plugin on startup
 export const ErrorBoundary = LazyComponent<ErrorBoundaryProps>(
     () =>
         class ErrorBoundary extends React.Component<ErrorBoundaryProps, { hasError: boolean }> {

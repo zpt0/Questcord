@@ -30,7 +30,6 @@ import {
     pickTask,
 } from "../quests/queue/order";
 import { getRows, toggleQueued } from "../quests/queue/runner";
-import { isEnrollmentRequested } from "../quests/enrollmentMemory";
 import { getVersion, isQueued, subscribe } from "../quests/queue/store";
 import { t } from "./i18n";
 import { createScopedLogger } from "../foundation/core/logging";
@@ -42,7 +41,6 @@ export function QuestButton({ quest }: { quest: Quest }) {
     const preference = (settings.use(["queuePreference" as never]) as { queuePreference?: string })
         .queuePreference;
 
-    // discord mutates quest progress outside react, so the state has to be polled
     const [, forceTick] = React.useReducer((n: number) => n + 1, 0);
     React.useEffect(() => {
         const interval = setInterval(forceTick, 500);
@@ -84,15 +82,14 @@ export function QuestButton({ quest }: { quest: Quest }) {
     const questId = quest.id;
     const running = isRunning(questId);
     const queued = isQueued(questId);
-    const enrolled = isEnrolled(quest) || isEnrollmentRequested(questId);
-    const lane = kindOf(pickTask(quest)!);
-    // A game quest must not push a video into the queue or vice versa. Each
-    // lane gets its first auto-complete; only the next quest in that lane queues.
+    const enrolled = isEnrolled(quest);
+    const task = pickTask(quest);
+    if (!task) return null;
+    const lane = kindOf(task);
     const laneBusy =
         isLaneRunning(lane) ||
         getRows().some((row) => row.kind === lane && row.entry.questId !== questId);
 
-    // One button per tile; unaccepted quests must be started via Discord's own button first.
     let variant: ButtonVariant = "primary";
     let label = t("autoComplete");
     let title: string | undefined;
@@ -112,10 +109,11 @@ export function QuestButton({ quest }: { quest: Quest }) {
         title = t("removeFromQueue");
         onClick = () => toggleQueued(questId);
     } else if (!enrolled) {
-        // Auto-enroll runs on its own, but the tile can also start an eligible
-        // quest directly. Discord's native accept flow is used in that case.
+        // don't trigger auto-enroll from the tile; user must accept the quest first.
         variant = "secondary";
-        label = t("autoComplete");
+        label = t("startQuestFirst");
+        title = t("startQuestFirst");
+        onClick = undefined;
     } else if (laneBusy) {
         variant = "secondary";
         label = t("addToQueue");

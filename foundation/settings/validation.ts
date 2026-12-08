@@ -110,7 +110,6 @@ function validateCommonFields(def: FoundationSettingDef): string[] {
     const common = def as unknown as UnknownRecord;
 
     if (def.type === OptionType.COMPONENT) {
-        // Vencord component rows may omit the description or use an empty string.
         if (common.description !== undefined && typeof common.description !== "string") {
             issues.push("description must be a string");
         }

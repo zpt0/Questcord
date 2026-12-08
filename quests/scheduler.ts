@@ -274,7 +274,6 @@ export class Scheduler {
             else videoTasks.push(task);
         }
 
-        // Round-robin: alternate game and video
         let gi = 0,
             vi = 0;
         while (gi < gameTasks.length || vi < videoTasks.length) {

@@ -107,7 +107,6 @@ export async function completeVideoQuest(quest: Quest, userId: string): Promise<
 
     let progress = quest.userStatus?.progress?.[taskName]?.value ?? 0;
     let submittedProgress = progress;
-    // Discord only credits progress near real elapsed time; trickle it in small steps.
     const maxFuture = 10;
     const speed = 7;
     const enrolledAtRaw = quest.userStatus?.enrolledAt;

@@ -25,7 +25,6 @@ import { t } from "./i18n";
 
 export function QueueButton() {
     const anchorRef = React.useRef<HTMLDivElement>(null);
-    // return value unused, this only subscribes so the button re-renders
     React.useSyncExternalStore(subscribe, getVersion);
 
     const count = getEntries().length;

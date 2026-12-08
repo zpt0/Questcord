@@ -29,8 +29,6 @@ interface TrackedTimer {
 let ownerScope: ResourceScope | null = null;
 let sequence = 0;
 
-// Browsers return numeric timer IDs from setTimeout/setInterval. WeakMap only
-// accepts object keys, so these registries must be ordinary Maps.
 const timeoutHandles = new Map<TimerHandle, TrackedTimer>();
 const intervalHandles = new Map<IntervalHandle, ResourceHandle<IntervalHandle>>();
 const observerHandles = new WeakMap<MutationObserver, ResourceHandle<MutationObserver>>();
@@ -97,8 +95,6 @@ export function scheduleManagedTimeout(
         );
         timeoutHandles.set(timer, { handle, released: false });
     } catch {
-        // The scope may be disposing between the isDisposed check and register().
-        // Schedule an unowned timer so the callback still runs without crashing.
         clearTimeout(timer);
         setTimeout(callback, ms);
     }
@@ -138,8 +134,6 @@ export function createManagedInterval(
         );
         intervalHandles.set(interval, handle);
     } catch {
-        // Registering can race with scope disposal. Keep an unowned interval
-        // instead of throwing from watchdog/observer startup paths.
         clearInterval(interval);
         return setInterval(callback, ms);
     }
@@ -170,7 +164,6 @@ export function createManagedMutationObserver(
         });
         observerHandles.set(observer, handle);
     } catch {
-        // An unowned observer is still usable; explicit cleanup still disconnects it.
     }
     return observer;
 }
@@ -211,7 +204,6 @@ export function createManagedAbortController(tag: string = "request"): AbortCont
         );
         abortHandles.set(controller, record);
     } catch {
-        // An unowned controller is safe; cancellation still works via abort().
     }
     return controller;
 }

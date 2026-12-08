@@ -382,7 +382,6 @@ export function resetClaimRuntime(): void {
     })();
 }
 
-// Local alias keeps the storage import surface small in the runtime reset path.
 async function DataStoreDelete(key: string): Promise<void> {
     const { DataStore } = await import("@api/index");
     await DataStore.del(key);
@@ -390,7 +389,6 @@ async function DataStoreDelete(key: string): Promise<void> {
 
 export function notifyQuestCompleted(questId: string, questName: string): void {
     if (!isAutoMode()) return;
-    // Give Discord's quest store a moment to publish completedAt before claiming.
     setTimeout(() => {
         void claimQuest(questId);
     }, CLAIM_DELAY_MS);

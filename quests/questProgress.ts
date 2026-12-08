@@ -22,7 +22,6 @@ import { createProgressBar, updateProgressBar } from "../ui/progressBar";
 export function initializeQuestProgressBar(questId: string, userId: string): void {
     if (!settings.store.showProgressBar) return;
     createProgressBar(questId, userId);
-    // wait for discord to render the tile before reading its current progress
     setTimeout(() => {
         updateProgressBar(questId, userId, 0);
     }, 100);

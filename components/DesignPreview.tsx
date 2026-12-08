@@ -69,8 +69,6 @@ export function DesignPreview() {
     const showTimer = read("pillShowTimer") !== false;
     const showProgressBar = read("showProgressBar") !== false;
 
-    // Same classes and --qc-* variables as the live renderer. Setting them here
-    // means the preview uses the real pill CSS and updates with every change.
     const containerStyle: React.CSSProperties & Record<string, string | number> = {
         position: "relative",
         top: "auto",

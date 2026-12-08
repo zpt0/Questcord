@@ -48,7 +48,6 @@ export async function loadOwned<T>(base: string): Promise<T | undefined> {
     if (owned !== undefined) return owned;
 
     const legacy = await DataStore.get<T>(base);
-    // owner can switch across the await; re-check before migrating legacy data
     if (legacy === undefined || keyFor(base) !== key) return undefined;
     try {
         await DataStore.set(key, legacy);

@@ -228,7 +228,6 @@ async function copyText(text: string): Promise<boolean> {
             return true;
         }
     } catch {
-        // Clipboard access can be blocked by the host; the toast still reports it.
     }
     return false;
 }

@@ -1,4 +1,3 @@
-// Minimal, dependency-free test doubles for the Vencord APIs Questcord uses.
 
 export enum OptionType {
     STRING = 0,

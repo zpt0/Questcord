@@ -74,7 +74,6 @@ describe("Questcord Vencord author integration", () => {
             getAvatarURL(): string;
         };
         expect(user.id).toBe(String(PLUGIN_AUTHOR.id));
-        // ContributorModal matches plugins by author name, so this must be the manifest name.
         expect(user.username).toBe(PLUGIN_AUTHOR.name);
         expect(user.bot).toBe(true);
         expect(user.getAvatarURL()).toMatch(/^https:\/\/cdn\.discordapp\.com\/embed\/avatars\//);

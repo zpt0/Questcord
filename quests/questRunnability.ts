@@ -56,6 +56,14 @@ function selectedTaskPlatform(quest: Quest): unknown {
     }
 }
 
+function preferredPlatformForAutomation(quest: Quest, isDesktop: boolean): unknown {
+    if (!isDesktop) return undefined;
+    const config = selectQuestTaskConfig(quest.config ?? quest);
+    const keys = taskEntries(config?.tasks).map(([key]) => key);
+    if (keys.includes("PLAY_ON_DESKTOP") || keys.includes("STREAM_ON_DESKTOP")) return "DESKTOP";
+    return undefined;
+}
+
 /** Runnable keys first (respecting the selected platform), then unknown/server-bound keys. */
 function orderedTaskEntries(
     entries: Array<[string, any]>,
@@ -128,8 +136,6 @@ export function selectTaskFamily(keys: string[]): { type: TaskType; keyName: str
         const rule = TASK_FAMILY_ORDER.find((candidate) => candidate.match(key));
         if (!rule) continue;
 
-        // Prefer the canonical key (e.g. WATCH_VIDEO over WATCH_VIDEO_ON_MOBILE)
-        // when both are present, but keep the ordered key on ties.
         if (rule.prefer?.length) {
             const preferred = rule.prefer.find(
                 (candidate) => keys.includes(candidate) && !CONSOLE_ONLY_KEYS.has(candidate)
@@ -264,7 +270,7 @@ export function assessQuestRunnability(quest: Quest, isDesktop: boolean): QuestR
     const entries = taskEntries(config?.tasks);
     const keys = entries.map(([k]) => k);
     const appId = resolveApplicationId(quest);
-    const platform = selectedTaskPlatform(quest);
+    const platform = preferredPlatformForAutomation(quest, isDesktop) ?? selectedTaskPlatform(quest);
     let detected = detectTaskType(config, appId, platform);
 
     if ((settings.store as { autoResolveTasks?: boolean }).autoResolveTasks !== false) {

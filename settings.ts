@@ -31,7 +31,6 @@ function meta(
 }
 
 export const definition = defineFoundationSettings("Questcord", {
-    // ─── Normal (visible) settings ──────────────────────────────────────────
     showUpdateNotifications: {
         type: OptionType.BOOLEAN,
         description: "Show notifications when a new version is available",
@@ -75,7 +74,6 @@ export const definition = defineFoundationSettings("Questcord", {
         foundation: meta("Diagnostics", 10, ["core/state.ts", "index.tsx"]),
     },
 
-    // ─── Hidden (customization) settings ────────────────────────────────────
     showNotifications: {
         type: OptionType.BOOLEAN,
         description: "Display toast notifications for quest events",
@@ -225,7 +223,6 @@ export const definition = defineFoundationSettings("Questcord", {
         foundation: meta("Behavior", 30, ["index.tsx"]),
     },
 
-    // ─── Quest feature settings (A–G) ──────────────────────────────────────
     autoEnrollQuests: {
         type: OptionType.BOOLEAN,
         description: "Proactively enroll in compatible active quests",

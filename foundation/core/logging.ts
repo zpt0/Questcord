@@ -398,7 +398,6 @@ export function getSharedLogSink(): LogSink {
         try {
             sharedSink = createVencordLogSink();
         } catch {
-            // Vencord's Logger can be unavailable in partial test setups.
             sharedSink = createConsoleLogSink();
         }
     }

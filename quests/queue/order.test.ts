@@ -72,7 +72,6 @@ describe("queue/order", () => {
             makeGameQuest("g2", 5),
         ];
         const sorted = sortRows(rows);
-        // running first, then alternating video/game
         expect(sorted.map((r) => r.entry.questId)).toEqual(["running1", "v1", "g1", "v2", "g2"]);
     });
 
@@ -84,8 +83,6 @@ describe("queue/order", () => {
             makeVideoQuest("v2", 4),
         ];
         const sorted = sortRows(rows);
-        // alternates: first video, then game, then video, then game
-        // v1 comes before g1 because video alternation starts first
         expect(sorted.map((r) => r.entry.questId)).toEqual(["v1", "g1", "v2", "g2"]);
     });
 
@@ -105,7 +102,6 @@ describe("queue/order", () => {
                 },
             },
         });
-        // ALL_TASK_TYPES order: VIDEO tasks first, so WATCH_VIDEO wins
         expect(pickTask(quest)).toBe("WATCH_VIDEO");
     });
 
@@ -157,7 +153,6 @@ describe("queue/order", () => {
             )
         ).toBe("achievement-in-activity");
 
-        // A supported task alongside an achievement task wins, so no disabled button.
         expect(
             getUnsupportedQuestReason(
                 makeQuest({

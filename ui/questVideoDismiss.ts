@@ -55,12 +55,9 @@ export function setupQuestVideoAutoDismiss() {
         if (isPluginStopping) return;
         tryDismissQuestVideo();
     });
-    // quest popups mount at varying depths under body, watch the whole subtree
     if (document.body) {
         questVideoObserver.observe(document.body, { childList: true, subtree: true });
     }
-    // Safety net: Discord sometimes mounts the popup without a mutation we see,
-    // or the store-gated start path may never install the observer at all.
     questVideoPoll = createManagedInterval(
         () => {
             if (isPluginStopping) return;
@@ -69,7 +66,6 @@ export function setupQuestVideoAutoDismiss() {
         1000,
         "dismiss-poll"
     );
-    // also catch a popup that was already open before the observer was installed
     tryDismissQuestVideo();
     debugLog(`${LOG_PREFIX} Quest popup observer installed`);
 }
@@ -176,8 +172,6 @@ export function isVencordOwnedLayer(layer: Element): boolean {
     return layer.matches("[class*='vc-'], [data-vencord-owned]");
 }
 
-// Stable Discord test id for the ad/video modal close button:
-// <button data-testid="ad-video-modal-close-btn" ... aria-label="Close">
 const VIDEO_CLOSE_TESTID_SELECTOR = [
     "[data-testid='ad-video-modal-close-btn']",
     "[data-testid*='video-modal-close']",
@@ -196,45 +190,34 @@ const POPUP_ROOT_SELECTOR = [
     "[class*='popover']",
 ].join(", ");
 
-// discord's popup copy changes with releases and locales, match loosely on QR + video keywords
 const MOBILE_POPUP_KEYWORDS: readonly string[] = [
-    // English
     "continue on your phone",
     "scan this qr code",
     "scan the qr code",
     "continue the quest on your mobile",
     "quest on your mobile",
     "qr code",
-    // German
     "auf deinem handy",
     "qr-code",
     "qr code",
     "scanne den qr",
     "scanne diesen qr",
     "quest auf deinem handy",
-    // French
     "sur votre téléphone",
     "scannez ce qr",
     "quest sur votre téléphone",
-    // Spanish
     "en tu teléfono",
     "escanea este qr",
     "quest en tu teléfono",
-    // Italian
     "sul tuo telefono",
     "scansiona questo qr",
-    // Portuguese
     "no seu celular",
     "digitalize este qr",
-    // Russian
     "на телефоне",
     "отсканируйте qr",
-    // Japanese
     "携帯",
     "二维码",
-    // Korean
     "휴대폰",
-    // Chinese
     "手机",
 ];
 
@@ -258,9 +241,6 @@ interface QuestPopupInfo {
 }
 
 function isPluginOwnedControl(el: Element): boolean {
-    // Only the element itself is ours. An ancestor check used to skip Discord's
-    // real close button whenever the popup was mounted inside a quest tile
-    // containing a Questcord-injected button.
     return (
         el.hasAttribute?.("data-questcord-btn") === true ||
         el.hasAttribute?.("data-questcord-queue-btn") === true
@@ -326,9 +306,6 @@ export function tryDismissQuestVideo(
         const shadowRoots = dismissSources.filter((source) => source.kind === "shadow").length;
         const iframes = dismissSources.filter((source) => source.kind === "iframe").length;
 
-        // Only Discord's stable ad/video close test id is decisive. A generic
-        // close-button/class/text fallback matched Vencord's settings modal and
-        // closed it (and could hit "Cancel" there), so it was removed entirely.
         const knownVideoCloses = queryDismissControls(dismissSources, VIDEO_CLOSE_TESTID_SELECTOR);
         let skippedVencordUi = 0;
         let guardedEnrollment = 0;
@@ -356,8 +333,6 @@ export function tryDismissQuestVideo(
             return true;
         }
 
-        // The safety poll runs every second. Only repeat identical diagnostics
-        // occasionally so debug mode stays usable during a long quest.
         const signature = JSON.stringify([
             knownVideoCloses.length,
             skippedVencordUi,

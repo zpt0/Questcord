@@ -23,7 +23,6 @@ const LEGACY_QUEST_TILE_BODY_RE = /^\d+$/;
 const SUFFIXED_QUEST_TILE_BODY_RE = /^(\d+)-[a-z0-9-]+$/i;
 const QUEST_TILE_PREFIX = "quest-tile-";
 
-// discord appended a suffix to quest tile ids; accept both the plain and suffixed shapes
 export function normalizeQuestTileId(tileId: string): string | null {
     if (!tileId) return null;
     const raw = tileId.startsWith(QUEST_TILE_PREFIX)
@@ -172,7 +171,6 @@ export type ReleaseBlockNode =
     | { kind: "code"; text: string }
     | { kind: "quote"; lines: string[] };
 
-// release notes are remote text; only http(s) so javascript:/data: can't be injected
 export function isSafeReleaseUrl(url: string): boolean {
     return /^https?:\/\/[^\s)]+$/i.test(url);
 }

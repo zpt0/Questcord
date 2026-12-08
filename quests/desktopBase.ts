@@ -60,7 +60,6 @@ const DESKTOP_MAX_RUNTIME_BUFFER_MS = 15 * 60 * 1000;
 const DESKTOP_HARD_CAP_MS = 25 * 60 * 1000;
 const HEARTBEAT_TIMEOUT_MS = 90 * 1000;
 const MAX_CONSECUTIVE_FAILURES = 5;
-// Discord clamps live optimistic progress just below the target until the server confirms completion.
 const DISCORD_PROGRESS_CAP = 0.99;
 
 /**
@@ -98,7 +97,6 @@ function getOptimisticPercent(
     targetSeconds: number
 ): number {
     if (reportedProgress >= targetSeconds) return 100;
-    // epsilon guards against 0.99 * target rounding down to 98.999…%
     return Math.min(99, Math.floor((optimisticProgress / targetSeconds) * 100 + 1e-6));
 }
 
@@ -283,7 +281,6 @@ export async function completeDesktopQuest(
                 let modules: any[] | null = null;
                 let storeLocal: any = null;
                 let FluxDispatcherLocal: any = null;
-                // webpack can still be settling right after startup, so retry the lookup
                 for (let attempt = 0; attempt < DESKTOP_MODULE_LOOKUP_ATTEMPTS; attempt++) {
                     modules = getWebpackModules();
                     if (modules && modules.length > 0) {
@@ -321,8 +318,6 @@ export async function completeDesktopQuest(
                     `Spoofed ${config.questType}: ${resolvedName} (pid: ${pid}, id: ${applicationId ?? "MISSING"})`
                 );
 
-                // RUNNING_GAMES_CHANGE handlers read added/removed unconditionally, so send
-                // the full shape; never reuse it for other event types.
                 const dispatchGamesChange = () => {
                     if (
                         config.dispatchEvent !== "RUNNING_GAMES_CHANGE" ||
@@ -352,7 +347,6 @@ export async function completeDesktopQuest(
 
                 let lastServerProgress = currentProgress;
                 const startTime = Date.now();
-                // extra slack past the target; server-side progress can lag what we spoof
                 const maxRuntimeMs = Math.min(
                     secondsNeeded * 1000 + DESKTOP_MAX_RUNTIME_BUFFER_MS,
                     DESKTOP_HARD_CAP_MS
@@ -402,10 +396,8 @@ export async function completeDesktopQuest(
                     resolve(success);
                 };
 
-                // Small delay before starting to track - Discord may take a moment to register the spoofed game
                 await new Promise((r) => setTimeout(r, 2000));
 
-                // Heartbeat watchdog - tracks both success and failure
                 watchdog = new HeartbeatWatchdog({
                     questName: resolvedName,
                     graceMs: HEARTBEAT_TIMEOUT_MS,
@@ -440,7 +432,6 @@ export async function completeDesktopQuest(
                         watchdog.beat();
 
                         const liveQuest = QuestsStore?.getQuest?.(quest.id);
-                        // QUESTS_SEND_HEARTBEAT_SUCCESS carries the fresh userStatus; prefer it over a stale store read.
                         const progressQuest = data?.userStatus
                             ? { ...(liveQuest ?? quest), userStatus: data.userStatus }
                             : liveQuest;
@@ -474,7 +465,6 @@ export async function completeDesktopQuest(
 
                         if (reportedProgress >= secondsNeeded) {
                             debugLog(`Quest completed!`);
-                            // Hold the spoofed process for a randomized tail so it doesn't end exactly at completion.
                             const tailMinutes =
                                 (settings.store as { playSessionTail?: number }).playSessionTail ??
                                 2;
@@ -511,7 +501,6 @@ export async function completeDesktopQuest(
                         }
                         if (data?.questId !== quest.id) return;
 
-                        // Extract error details from Discord's failure event
                         const error = data?.error ?? data;
                         const status = error?.status ?? error?.httpStatus;
                         const code = error?.body?.code ?? error?.code;
@@ -531,7 +520,6 @@ export async function completeDesktopQuest(
                     }
                 };
 
-                // Periodic progress update from quest store (fallback)
                 updateTicker = setInterval(() => {
                     try {
                         const questData = activeQuests.get(key);
@@ -617,7 +605,6 @@ export async function completeDesktopQuest(
                 cleanups.push(cleanupSpoof);
                 cleanupFunctions.set(key, cleanups);
 
-                // Nudge listeners to re-read RunningGameStore; the override persists until cleanup.
                 const respoofInterval = setInterval(() => {
                     try {
                         if (completed || isPluginStopping) {

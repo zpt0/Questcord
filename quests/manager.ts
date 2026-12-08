@@ -21,7 +21,7 @@ import { RestAPI, UserStore } from "@webpack/common";
 import { SAVED_QUESTS_KEY } from "../constants";
 import { accountReady, getOwner, keyFor, loadOwned } from "../core/account";
 import { settings } from "../settings";
-import { activeQuests, cleanupFunctions, debugLog, getProgressBarKey } from "../core/state";
+import { activeQuests, cleanupFunctions, debugLog, getProgressBarKey, taskFailureCounts } from "../core/state";
 import { suppressConsole, restoreConsole } from "../core/utils";
 import { QuestsStore } from "../core/stores";
 import { discordApiGet } from "../core/api";
@@ -57,6 +57,8 @@ import {
     summarizeSharedGameQuests,
     isQuestExpired,
 } from "./questRunnability";
+import { ensureDesktopTaskPlatform } from "./platformSelection";
+import { getUnsupportedQuestReason } from "./queue/order";
 import {
     checkTaskCapacity as checkTaskCapacityInLane,
     type RunningTaskView,
@@ -131,6 +133,14 @@ export function resetResume() {
     autoStartedQuests.clear();
 }
 
+export function resetRunState() {
+    autoStartedQuests.clear();
+    taskFailureCounts.clear();
+    questOutcomes.clear();
+    orbFilterSkipped.clear();
+    consentSkipped.clear();
+}
+
 export function cancelAll() {
     const entries = Array.from(activeQuests.entries());
     for (const [, data] of entries) {
@@ -178,7 +188,6 @@ export function cancelQuest(questId: string, userId: string) {
         notify("Stopped", "Quest automation stopped", "cancel", questId);
         cleanupQuest(questId, userId);
     }
-    // Also pause in task control registry
     taskControlRegistry.pause(questId);
 }
 export function checkTaskCapacity(
@@ -336,7 +345,6 @@ async function enrollQuestRequest(questId: string): Promise<any> {
         } catch (error: any) {
             lastError = error;
             const status = error?.status ?? error?.response?.status;
-            // Never retry rate limits or missing quests with another surface id.
             if (status === 404 || status === 429) throw error;
         }
     }
@@ -348,7 +356,6 @@ export async function acceptQuestById(questId: string): Promise<{
     reason?: string;
     retryAt?: number;
 }> {
-    // A previous successful request may still be catching up in QuestsStore.
     if (isEnrollmentRequested(questId)) return { ok: true };
 
     try {
@@ -359,12 +366,8 @@ export async function acceptQuestById(questId: string): Promise<{
                 body: enrollResponse?.body ?? enrollResponse?.response?.body ?? enrollResponse,
             }).slice(0, 500)}`
         );
-        // Trust Discord's 2xx response. The reference plugin does the same;
-        // waiting for the store to catch up created false failures.
         markEnrollmentRequested(questId);
 
-        // Best-effort store confirmation: clears the marker early when Discord
-        // has already published the enrollment.
         await new Promise((r) => setTimeout(r, 750));
         const orig = suppressConsole("log", "warn");
         let enrolled = false;
@@ -466,7 +469,6 @@ export async function startQuest(
                 );
                 enrollFailed = true;
                 enrollmentErrorMessage = message || errorBody || `HTTP ${status ?? "unknown"}`;
-                // 404 means the quest doesn't exist anymore - don't retry, just fail
                 if (status === 404) {
                     notify(
                         "Quest Not Found",
@@ -498,24 +500,33 @@ export async function startQuest(
                 return "conflict";
             }
         }
-        // Check if quest is blacklisted
         if (questId === BLACKLISTED_QUEST_ID) {
             notify("Quest Skipped", "This quest is blacklisted", "error", questId);
             recordOutcome(questOutcomes, questId, "blocked");
             return "invalid";
         }
 
-        // Check expiry using Discord's own accessor when available
         if (isQuestExpired(QuestsStore, quest)) {
             notify("Quest Expired", "This quest has expired", "error");
             recordOutcome(questOutcomes, questId, "blocked");
             return "invalid";
         }
 
-        // Assess runnability (centralized logic with questBlocker)
+        // best-effort: prefer desktop for desktop-runnable quests before task detection.
+        await ensureDesktopTaskPlatform(quest);
+        const freshQuest = QuestsStore?.getQuest?.(questId) ?? quest;
+        if (freshQuest) quest = freshQuest;
+
         const isDesktopApp = typeof (window as any).DiscordNative !== "undefined";
         const runnability = assessQuestRunnability(quest, isDesktopApp);
-        const blockReason = questBlocker(runnability);
+        let blockReason = questBlocker(runnability);
+
+        const unsupportedReason = getUnsupportedQuestReason(quest);
+        if (!blockReason && unsupportedReason === "achievement-in-activity" && !settings.store.enableAchievementBypass) {
+            blockReason = "This quest requires Achievement Bypass to be enabled.";
+        } else if (!blockReason && unsupportedReason === "achievement-in-game") {
+            blockReason = "This quest requires in-game achievements and cannot be automated.";
+        }
 
         if (blockReason) {
             debugLog(`${blockReason}`);
@@ -679,6 +690,8 @@ export async function startQuest(
             notifyQuestCompleted(questId, getQuestName(quest));
         } else {
             recordOutcome(questOutcomes, questId, "failed");
+            // clean up failed runs so stale active state doesn't block the next quest.
+            if (activeQuests.has(key)) cleanupQuest(questId, userId);
         }
         return success ? "started" : "error";
     } catch (error) {

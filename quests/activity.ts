@@ -40,7 +40,6 @@ const HEARTBEAT_RETRY_BASE_DELAY_MS = 2000;
 const TERMINAL_HEARTBEAT_ATTEMPTS = 3;
 const TERMINAL_HEARTBEAT_RETRY_DELAY_MS = 2000;
 
-// Helper to read progress from both Map and object formats
 function readProgress(userStatus: any, key: string): number {
     const p = userStatus?.progress;
     const entry = p instanceof Map ? p.get(key) : p?.[key];

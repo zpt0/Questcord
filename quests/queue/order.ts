@@ -24,6 +24,7 @@ import {
     type Quest,
     type TaskType,
 } from "../../core/types";
+import { settings } from "../../settings";
 import { isEnrollmentRequested } from "../enrollmentMemory";
 
 export const CONSOLE_ONLY_KEYS = new Set(["PLAY_ON_XBOX", "PLAY_ON_PLAYSTATION"]);
@@ -63,7 +64,6 @@ export function pickTask(quest: Quest): TaskType | null {
     if (!cfg?.tasks) return null;
     const keys = Object.keys(cfg.tasks);
     if (isConsoleOnly(keys)) return null;
-    // first type that exists wins; ALL_TASK_TYPES order sets the priority
     return ALL_TASK_TYPES.find((t) => cfg.tasks[t] != null) ?? null;
 }
 
@@ -81,10 +81,26 @@ export function isExpired(quest: Quest, now = Date.now()): boolean {
     return new Date(expiresAt).getTime() <= now;
 }
 
-export function isQueueable(quest: Quest | undefined, now = Date.now()): boolean {
+function isAchievementBypassEnabled(): boolean {
+    try {
+        return (settings.store as { enableAchievementBypass?: boolean }).enableAchievementBypass === true;
+    } catch {
+        return false;
+    }
+}
+
+export function isQuestSupportedForAutomation(quest: Quest | undefined, now = Date.now()): boolean {
     if (!quest?.id) return false;
+    if (isCompleted(quest) || isExpired(quest, now)) return false;
     const task = pickTask(quest);
-    return task != null && !isCompleted(quest) && !isExpired(quest, now);
+    if (!task) return false;
+    // achievement-activity quests require the explicit bypass setting.
+    if (task === "ACHIEVEMENT_IN_ACTIVITY" && !isAchievementBypassEnabled()) return false;
+    return true;
+}
+
+export function isQueueable(quest: Quest | undefined, now = Date.now()): boolean {
+    return isQuestSupportedForAutomation(quest, now);
 }
 
 export type UnsupportedQuestReason = "achievement-in-game" | "achievement-in-activity";
@@ -120,8 +136,9 @@ export function describeEntry(
     const kind = task ? kindOf(task) : null;
     let state: RowState;
     if (running) state = "running";
-    else if (!quest || !task || isCompleted(quest) || isExpired(quest, now)) state = "unavailable";
-    else if (!isEnrolled(quest) && !isEnrollmentRequested(entry.questId)) state = "needs-accept";
+    else if (!quest || !task || isCompleted(quest) || isExpired(quest, now) || !isQuestSupportedForAutomation(quest, now)) {
+        state = "unavailable";
+    } else if (!isEnrolled(quest) && !isEnrollmentRequested(entry.questId)) state = "needs-accept";
     else state = "ready";
     return { entry, quest, task, kind, state };
 }
@@ -144,7 +161,6 @@ export function sortRows(rows: readonly QueueRow[]): QueueRow[] {
         else other.push(row);
     }
 
-    // sort each lane by expiry first, insertion order only breaks ties
     const byExpiry = (a: QueueRow, b: QueueRow) => {
         const aExpiry = expiresAtOf(a.quest);
         const bExpiry = expiresAtOf(b.quest);
@@ -155,7 +171,6 @@ export function sortRows(rows: readonly QueueRow[]): QueueRow[] {
     games.sort(byExpiry);
     other.sort(byExpiry);
 
-    // alternate video and game, starting with video
     const alternated: QueueRow[] = [];
     let vi = 0,
         gi = 0;

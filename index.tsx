@@ -151,7 +151,6 @@ function isAnyRunning(): boolean {
 }
 
 function ensureStyleRootMounted() {
-    // vencord mounts its style root on DOMContentLoaded only; late plugins would be unstyled
     try {
         const root = document.querySelector("vencord-root");
         if (root && !root.isConnected) document.documentElement.append(root);
@@ -268,7 +267,6 @@ export function leaveAccount() {
 export async function enterAccount(userId: string) {
     debugLog(`Account switch: entering ${userId}`);
 
-    // Clear pending enrollment wake from previous account
     clearEnrollmentWake();
 
     if (knownAccountId && knownAccountId !== userId) {
@@ -285,7 +283,6 @@ export async function enterAccount(userId: string) {
     setOwner(userId);
     resetResume();
 
-    // Account-scoped feature runtimes: fresh generation so old requests can't touch this account.
     resetClaimRuntime();
     resetAutoEnrollRuntime();
     resetConsoleGeneration();
@@ -293,7 +290,6 @@ export async function enterAccount(userId: string) {
     if (settings.store.rewardClaimMode === "auto") startAutoClaim();
     if (settings.store.autoEnrollQuests === true) startAutoEnroll();
 
-    // Wait for stores to be initialized before starting queue to avoid race condition
     await waitForStores();
     void startQueue().then(() => scheduleTick());
 
@@ -384,7 +380,6 @@ function handleSettingChange(key: string, value: unknown): void {
 function monitorSettingChanges(scope: import("./foundation").ResourceScope): void {
     previousSettingValues = { ...(settings.store as unknown as Record<string, unknown>) };
     createSettingsMonitor(scope, definition, {
-        // The foundation runtime already owns "settings:Questcord".
         id: "settings-observer:Questcord",
         onChange(change) {
             const previous = previousSettingValues;
@@ -418,12 +413,9 @@ export default definePlugin({
     contextMenus: {
         "quests-entry": questMenuPatch,
     },
-    // the three render helpers below are called from the patch replacements via $self
     renderFooter,
     renderQuestButton,
     renderQueueButton,
-    // Members must never be sent to the support invite, even if a legacy
-    // setting or a stale localStorage flag says otherwise.
     canOpenSupportInvite,
     flux: {
         LOGOUT() {
@@ -446,8 +438,6 @@ export default definePlugin({
         },
         QUESTS_ENROLL_SUCCESS() {
             noteQuestEnrollment();
-            // The popup can already be mounted before enrollment succeeds, so a
-            // DOM-mutation observer alone will not necessarily run again.
             scheduleManagedTimeout(
                 () => {
                     tryDismissQuestVideo();
@@ -459,8 +449,6 @@ export default definePlugin({
             scheduleEnrollmentWake();
         },
         QUESTS_SELECT_TASK_PLATFORM(data: unknown) {
-            // Discord emits this when the user switches Desktop/Console in the
-            // quest modal. Re-evaluate the quest so the chosen platform is used.
             const questId = getEventQuestId(data);
             if (questId) {
                 clearEnrollmentBlockForQuest(questId);
@@ -486,14 +474,11 @@ export default definePlugin({
             resetResume();
             monitorSettingChanges(scope);
 
-            // popup dismissal must not depend on the lazy quest-store discovery below
             setupQuestVideoAutoDismiss();
 
-            // discord fills its quest stores lazily, so the resume check runs staged with retries
             scheduleManagedTimeout(
                 () => {
                     if (initializeStores()) {
-                        // Initialize Traffic queue with Discord's API client
                         initializeTraffic(API);
                         setTrafficEngineRunning(true);
 
@@ -502,13 +487,11 @@ export default definePlugin({
                         onStoresReady(); // Signal that stores are ready for queue operations
                         debugLog(`Ready!`);
 
-                        // Owner must be set first: stats/retry stores are account-scoped.
                         void loadStats();
                         if (settings.store.rewardClaimMode === "auto") startAutoClaim();
                         if (settings.store.autoEnrollQuests === true) startAutoEnroll();
                         maybeStartConsoleQuests();
 
-                        // Wait for QuestStore to load first; an empty store looks like "all done"
                         const waitForQuests = async () => {
                             const maxWait = 25000;
                             const start = Date.now();
@@ -525,7 +508,6 @@ export default definePlugin({
                                 }
                                 await new Promise((r) => setTimeout(r, 200));
                             }
-                            // Even if empty, don't treat as "all completed" - just proceed
                             debugLog(`Proceeding with engine start`);
                         };
 

@@ -209,12 +209,10 @@ export function QueuePanel({ inline = false }: { inline?: boolean } = {}) {
 
     const [, forceTick] = React.useReducer((n: number) => n + 1, 0);
     React.useEffect(() => {
-        // running % is not in the store, poll it so the row updates
         const interval = setInterval(forceTick, 1000);
         return () => clearInterval(interval);
     }, []);
 
-    // value unused on purpose, subscribing to the store is what redraws
     void queueVersion;
 
     const enabled = isQueueEnabled();

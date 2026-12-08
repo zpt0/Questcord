@@ -117,7 +117,6 @@ async function disposeRuntime(onStop?: StopHook): Promise<void> {
         log.warn("Domain cleanup failed:", error);
     }
 
-    // Stop new resources from being attached while disposal is running.
     setOwnerScope(null);
 
     if (runtime) {

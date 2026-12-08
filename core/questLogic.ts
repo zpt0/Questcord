@@ -279,8 +279,6 @@ function selectRewardModalKind(rewards: unknown): RewardModalKind | null {
         rewardTypes.push(type);
     }
 
-    // Discord's current reward-modal precedence matters for mixed reward arrays:
-    // only the in-game modal consumes a configured platform.
     if (rewardTypes.includes(FRACTIONAL_PREMIUM_REWARD)) return "fractionalPremium";
     if (rewardTypes.includes(COLLECTIBLE_REWARD)) return "collectible";
     if (rewardTypes.includes(IN_GAME_REWARD)) return "inGame";

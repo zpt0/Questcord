@@ -35,6 +35,8 @@ import {
 } from "../manager";
 import {
     describeEntry,
+    getUnsupportedQuestReason,
+    isQuestSupportedForAutomation,
     pickNextOfKind,
     pickToAccept,
     type QueueKind,
@@ -53,7 +55,6 @@ import {
 } from "./store";
 
 const SETTLE_MS = 1500;
-// space out enroll calls or discord rate limits the whole queue
 const ACCEPT_SPACING_MS = 2000;
 
 let active = false;
@@ -104,7 +105,6 @@ export function setQueueEnabled(enabled: boolean) {
     clearTimeout(pending);
     for (const row of getRows()) {
         if (row.state !== "running" || !isAutoStarted(row.entry.questId)) continue;
-        // flag as paused so the session-end handler keeps it queued instead of dropping it
         pausedIds.add(row.entry.questId);
         try {
             const userId = UserStore.getCurrentUser()?.id;
@@ -120,7 +120,6 @@ async function acceptPending() {
     try {
         while (active && isQueueEnabled()) {
             if (Date.now() < acceptPausedUntil) return;
-            // re-read rows after each accept so newly-ready quests are picked up
             const row = pickToAccept(getRows());
             if (!row?.quest) return;
             const { questId } = row.entry;
@@ -151,6 +150,12 @@ function startQueued(row: QueueRow): void {
     const questId = row.entry.questId;
     if (!row.kind || startingIds.has(questId) || startingLanes.has(row.kind)) return;
 
+    if (!isQuestSupportedForAutomation(row.quest)) {
+        removeFromQueue(questId);
+        scheduleTick(SETTLE_MS);
+        return;
+    }
+
     startingIds.add(questId);
     startingLanes.add(row.kind);
     void startQuest(questId, {
@@ -163,8 +168,6 @@ function startQueued(row: QueueRow): void {
                 removeFromQueue(questId);
                 scheduleTick(SETTLE_MS);
             } else if (result === "conflict") {
-                // The lane is still occupied. Say so once (notify dedupes) instead
-                // of silently retrying every few seconds.
                 notify(
                     "Quest waiting",
                     "Waiting for the current quest in this lane to finish.",
@@ -191,12 +194,10 @@ async function tick() {
     if (!active || busy || !isQueueEnabled() || !accountReady()) return;
     busy = true;
     try {
-        // remove unavailable entries first
         for (const row of getRows()) {
             if (row.state === "unavailable") removeFromQueue(row.entry.questId);
         }
 
-        // accept any pending quests first, then re-read rows to see if they became ready
         await acceptPending();
 
         const rows = getRows();
@@ -209,8 +210,6 @@ async function tick() {
             if (row?.kind) occupied.add(row.kind);
         }
 
-        // Each lane gets its own next quest. A running/blocked game never stops
-        // the first video, and vice versa; entries still wait their own turn.
         for (const kind of ["video", "game"] as const) {
             if (occupied.has(kind)) continue;
             const next = pickNextOfKind(rows, kind);

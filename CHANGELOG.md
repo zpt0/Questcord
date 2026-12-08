@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2] - 2026-12-08
+
+### Fixed
+
+- Unaccepted quests now show a disabled "Start Quest First" button instead of a clickable auto-complete action.
+- Desktop platform selection is now set best-effort before starting desktop-runnable quests, fixing cases where the wrong platform caused runs to fail or stall.
+- Unsupported or non-automatable quests are filtered from queue/auto-run paths, and failed runs clean up active state to avoid blocking the next quest.
+
 ## [0.1.1] - 2026-11-27
 
 ### Fixed

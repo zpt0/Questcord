@@ -29,8 +29,6 @@ export function checkSupportServerMembership(): boolean {
     }
 
     try {
-        // Before CONNECTION_OPEN the guild list is empty and would look like
-        // "not a member" even for actual members.
         membershipKnown = Boolean(UserStore?.getCurrentUser?.()) || isMember;
     } catch {
         membershipKnown = isMember;

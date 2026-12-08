@@ -186,8 +186,6 @@ async function scan(current: number): Promise<void> {
 
             if (result.ok) {
                 handleEnrollResult(quest.id, true);
-                // Enrolled first, so the queue runner sees a ready row and does not
-                // send a second enrollment request.
                 addToQueue(quest.id);
                 scheduleTick();
                 enrolled++;

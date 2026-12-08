@@ -28,7 +28,6 @@ const log = createScopedLogger("core/watchdog");
 export const STALL_CHECK_INTERVAL_MS = 60_000;
 export const DEFAULT_STALL_TIMEOUT_MS = 90_000;
 
-// restart at most once; a repeated stall means discord changed the api, not a transient hang
 export const MAX_STALL_RESTARTS = 1;
 
 let watchdogInterval: ReturnType<typeof setInterval> | null = null;

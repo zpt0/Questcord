@@ -45,7 +45,6 @@ export function updateProgressBar(questId: string, userId: string, percent: numb
     }
     if (!settings.store.showProgressBar) return;
 
-    // Mirror Discord's optimistic progress so pill and bar show the same percentage.
     const now = Date.now();
     if (
         questData &&
@@ -63,7 +62,6 @@ export function updateProgressBar(questId: string, userId: string, percent: numb
                       ? "Activity Quest"
                       : "Quest";
 
-        // Update pill with our calculated quest progress for accuracy
         updateQuestPill(questId, `Completing: ${questName}`, clampedPercent);
         questData.lastProgressUpdate = now;
     }

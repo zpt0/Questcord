@@ -100,7 +100,6 @@ function getPillContainer(): HTMLElement {
 function closePillElement(el: HTMLElement, delay = 900) {
     if (el.classList.contains("hiding")) return;
     el.classList.add("hiding");
-    // delay must stay >= the questPillExit animation in styles.css
     setTimeout(() => el.remove(), delay);
 }
 
@@ -168,7 +167,6 @@ export function updateQuestPill(questId: string, body?: string, percent?: number
 
     if (percent !== undefined) {
         const floored = Math.floor(percent);
-        // cap below 100 so a filled bar only appears on real completion
         const safePercent = percent >= 100 ? 100 : Math.min(99, Math.max(0, floored));
         const percentEl = pill.querySelector(".quest-pill-percent");
         if (percentEl) percentEl.textContent = `${safePercent}%`;
@@ -301,7 +299,6 @@ function showSubPill(
     const existingPills = Array.from(
         container.querySelectorAll<HTMLElement>(".quest-sub-pill:not(.hiding)")
     );
-    // Match Clonecord: keep the configured number of sub pills, drop the oldest.
     while (existingPills.length >= maxStack) {
         const oldest = existingPills.shift();
         if (!oldest) break;

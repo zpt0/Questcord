@@ -106,7 +106,6 @@ export function isVideoTask(taskType: string): boolean {
 }
 
 export function getTaskConfig(quest: Quest): TaskConfig | null {
-    // discord moved the task config between quest versions; check every known location
     return (
         quest.config?.taskConfig ??
         quest.config?.taskConfigV2 ??
@@ -117,8 +116,6 @@ export function getTaskConfig(quest: Quest): TaskConfig | null {
 }
 
 export function resolveApplicationId(quest: Quest): string | null {
-    // Discord moved the app id to per-task config in July 2026
-    // Priority: taskConfigV2 > taskConfig > legacy paths
     const taskConfigs = [
         quest.config?.taskConfigV2,
         quest.config?.taskConfig,
@@ -135,7 +132,6 @@ export function resolveApplicationId(quest: Quest): string | null {
             }
         }
     }
-    // Also check if apps are directly on quest
     if ((quest as any)?.config?.tasks) {
         for (const t of Object.values((quest as any).config.tasks)) {
             const apps = (t as any)?.applications;

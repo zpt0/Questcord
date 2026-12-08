@@ -125,8 +125,6 @@ declare module "@webpack/common" {
 
     const ColorPicker: React.FC<any>;
 
-    // Minimal shape of Vencord's re-exported ReactDOM (only what we use).
-    // Declared inline because @types/react-dom is not a dependency here.
     const ReactDOM: {
         createPortal(node: React.ReactNode, container: Element | DocumentFragment): React.ReactNode;
     };

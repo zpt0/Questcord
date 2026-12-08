@@ -295,7 +295,6 @@ describe("Questcord settings compatibility", () => {
     });
 
     it("adds only the three reserved foundation settings", () => {
-        // 31 legacy + 3 foundation + 6 quest feature settings + 4 pill parity settings
         expect(definition.keys).toHaveLength(44);
         for (const key of Object.keys(FOUNDATION_SETTINGS)) {
             expect(definition.keys).toContain(key);
