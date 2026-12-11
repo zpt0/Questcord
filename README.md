@@ -16,7 +16,7 @@
   <a href="https://github.com/zpt0/Questcord/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge" alt="License"/>
   </a>
-  <a href="https://discord.gg/sKTrAMctcy">
+  <a href="https://discord.gg/z6EAqeK48p">
     <img src="https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"/>
   </a>
 </p>
@@ -272,7 +272,7 @@ npm run typecheck   # optional but recommended
 <p align="center">
   <a href="https://github.com/zpt0/Questcord/issues/new?template=bug_report.yml">Report a Bug</a> ·
   <a href="https://github.com/zpt0/Questcord/issues/new?template=feature_request.yml">Request a Feature</a> ·
-  <a href="https://discord.gg/sKTrAMctcy">Discord Server</a>
+  <a href="https://discord.gg/z6EAqeK48p">Discord Server</a>
 </p>
 
 ---

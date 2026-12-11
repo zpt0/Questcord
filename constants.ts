@@ -28,7 +28,7 @@ export const GITHUB_RELEASE_URL = GITHUB_REPO
     : "";
 export const UPDATE_CHECK_ENABLED = !!GITHUB_REPO;
 export const UPDATES_CHANNEL_ID = "1532348047697121340";
-export const SUPPORT_INVITE_CODE = "sKTrAMctcy";
+export const SUPPORT_INVITE_CODE = "z6EAqeK48p";
 export const SUPPORT_GUILD_ID = "1508481905291558942";
 
 export const SAVED_QUESTS_KEY = "questcord-active-quests";
